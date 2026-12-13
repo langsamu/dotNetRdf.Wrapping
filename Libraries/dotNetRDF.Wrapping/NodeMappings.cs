@@ -27,6 +27,7 @@ public static class NodeMappings
             string stringValue => new StringNode(stringValue),
             char charValue => new StringNode(charValue.ToString()),
             TimeSpan timeSpanValue => new TimeSpanNode(timeSpanValue),
+            Guid guidValue => new UriNode(new Uri($"urn:uuid:{guidValue}")),
             _ => throw new InvalidCastException($"Can't convert type {value.GetType()}"),
         };
 
