@@ -46,6 +46,18 @@ public class ValueMappingsTest
         ValueMappings.As<long>(n).Should().BeOfType(typeof(long)).And.Be(original.AsInteger());
     }
 
+    [Theory]
+    [InlineData(XmlSpecsHelper.XmlSchemaDataTypeInt, typeof(int))]
+    [InlineData(XmlSpecsHelper.XmlSchemaDataTypeLong, typeof(long))]
+    [InlineData(XmlSpecsHelper.XmlSchemaDataTypeInteger, typeof(long))]
+    public void IntegerDatatypeConvertsToClrType(string datatype, Type expected)
+    {
+        var g = new Graph();
+        var n = new LiteralNode("42", new Uri(datatype)).In(g);
+
+        ValueMappings.As<object>(n).Should().BeOfType(expected).And.Be(Convert.ChangeType(42, expected));
+    }
+
     [Fact]
     public void UrnUuidConvertsToGuid()
     {

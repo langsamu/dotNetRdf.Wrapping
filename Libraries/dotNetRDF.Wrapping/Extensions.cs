@@ -29,6 +29,7 @@ internal static class Extensions
             BooleanNode booleanNode => booleanNode.AsBoolean(),
             DateTimeNode dateTimeNode => dateTimeNode.AsDateTimeOffset(),
             TimeSpanNode timeSpanNode => timeSpanNode.AsTimeSpan(),
+            NumericNode { DataType.AbsoluteUri: XmlSpecsHelper.XmlSchemaDataTypeInt } intNode => (int)intNode.AsInteger(),
             NumericNode numericNode => numericNode.AsInteger(),
             StringNode stringNode when stringNode.DataType.AbsoluteUri.Equals(XmlSpecsHelper.XmlSchemaDataTypeString) => stringNode.AsString(),
             StringNode stringNode when stringNode.DataType.AbsoluteUri.Equals(XmlSpecsHelper.XmlSchemaDataTypeAnyUri) => new Uri(stringNode.Value, UriKind.RelativeOrAbsolute),
