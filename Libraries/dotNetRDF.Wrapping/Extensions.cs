@@ -21,6 +21,7 @@ internal static class Extensions
         node.AsValuedNode() switch
         {
             null => null,
+            IUriNode { Uri.AbsoluteUri: var uri } when uri.StartsWith("urn:uuid:", StringComparison.OrdinalIgnoreCase) && Guid.TryParse(uri.Substring("urn:uuid:".Length), out var guid) => guid,
             IUriNode uriNode => uriNode.Uri,
             DoubleNode doubleNode => doubleNode.AsDouble(),
             FloatNode floatNode => floatNode.AsFloat(),
