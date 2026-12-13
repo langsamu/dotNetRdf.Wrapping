@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Xml;
 using VDS.RDF.Nodes;
+using VDS.RDF.Parsing;
 using VDS.RDF.Query.Patterns;
 
 namespace VDS.RDF.Wrapping;
@@ -22,8 +24,8 @@ public static class NodeMappings
             decimal decimalValue => new DecimalNode(decimalValue),
             double doubleValue => new DoubleNode(doubleValue),
             float floatValue => new FloatNode(floatValue),
-            long longValue => new LongNode(longValue),
-            int intValue => new LongNode(intValue),
+            long longValue => new LiteralNode(XmlConvert.ToString(longValue), new Uri(XmlSpecsHelper.XmlSchemaDataTypeLong)),
+            int intValue => new LiteralNode(XmlConvert.ToString(intValue), new Uri(XmlSpecsHelper.XmlSchemaDataTypeInt)),
             string stringValue => new StringNode(stringValue),
             char charValue => new StringNode(charValue.ToString()),
             TimeSpan timeSpanValue => new TimeSpanNode(timeSpanValue),

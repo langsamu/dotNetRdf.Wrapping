@@ -1,4 +1,5 @@
 using System;
+using VDS.RDF.Parsing;
 
 namespace VDS.RDF.Wrapping;
 
@@ -15,6 +16,36 @@ public class NodeMappingsTest
 
         node.NodeType.Should().Be(NodeType.Uri);
         ((IUriNode)node).Uri.Should().Be(new Uri("urn:uuid:f81d4fae-7dec-11d0-a765-00a0c91e6bf6"));
+    }
+
+    [Fact]
+    public void FromIntCreatesXsdInt()
+    {
+        var node = (ILiteralNode)NodeMappings.From(42, g);
+
+        node.Value.Should().Be("42");
+        node.DataType.Should().Be(new Uri(XmlSpecsHelper.XmlSchemaDataTypeInt));
+    }
+
+    [Fact]
+    public void FromLongCreatesXsdLong()
+    {
+        var node = (ILiteralNode)NodeMappings.From(42L, g);
+
+        node.Value.Should().Be("42");
+        node.DataType.Should().Be(new Uri(XmlSpecsHelper.XmlSchemaDataTypeLong));
+    }
+
+    [Fact]
+    public void IntRoundTrips()
+    {
+        ValueMappings.As<int>(NodeMappings.From(int.MaxValue, g)).Should().Be(int.MaxValue);
+    }
+
+    [Fact]
+    public void LongRoundTrips()
+    {
+        ValueMappings.As<long>(NodeMappings.From(long.MaxValue, g)).Should().Be(long.MaxValue);
     }
 
     [Fact]
