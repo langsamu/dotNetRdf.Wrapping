@@ -81,10 +81,12 @@ internal class NodeSet<T>(GraphWrapperNode anchor, INode predicate, TripleSegmen
 
     private IEnumerable<T?> Values => Nodes.Select(toValue.Invoke);
 
-    private Triple StatementFrom(T value) => segment switch
+    private Triple StatementFrom(T value) => StatementWith(NodeFrom(value));
+
+    private Triple StatementWith(INode node) => segment switch
     {
-        TripleSegment.Subject => new(anchor, predicate, NodeFrom(value)),
-        TripleSegment.Object or _ => new(NodeFrom(value), predicate, anchor),
+        TripleSegment.Subject => new(anchor, predicate, node),
+        TripleSegment.Object or _ => new(node, predicate, anchor),
     };
 
     private INode NodeFrom(T value) => value switch
@@ -96,7 +98,7 @@ internal class NodeSet<T>(GraphWrapperNode anchor, INode predicate, TripleSegmen
     private IEnumerable<Triple> StatementsFrom(IEnumerable<T> other) => other switch
     {
         null => throw new ArgumentNullException(nameof(other)),
-        NodeSet<T> otherSet => otherSet.Statements,
+        NodeSet<T> otherSet when otherSet.toNode == toNode => otherSet.Nodes.Select(StatementWith),
         IGraph otherGraph => otherGraph.Triples,
         IEnumerable<Triple> otherTriples => otherTriples,
         _ => other.Select(StatementFrom)

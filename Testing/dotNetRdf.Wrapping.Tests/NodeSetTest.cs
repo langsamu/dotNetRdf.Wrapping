@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using VDS.RDF.Parsing;
 using VDS.RDF.Writing;
 
 namespace VDS.RDF.Wrapping;
@@ -233,7 +235,109 @@ public class NodeSetTest
     [MemberData(nameof(SetEqualsData))]
     public void SetEquals(IEnumerable<string> items, IEnumerable<string> other, bool result) => NodeSetFrom(items).SetEquals(other).Should().Be(result);
 
-    private ISet<string> NodeSetFrom(IEnumerable<string> items)
+    public static IEnumerable<TheoryDataRow<string, string[]>> MutationData => [
+        new(nameof(ISet<>.UnionWith), ["a", "b", "c"]),
+        new(nameof(ISet<>.ExceptWith), ["a"]),
+        new(nameof(ISet<>.IntersectWith), ["b"]),
+        new(nameof(ISet<>.SymmetricExceptWith), ["a", "c"]),
+    ];
+
+    [Theory]
+    [MemberData(nameof(MutationData))]
+    public void MutateWithPlainCollection(string operation, string[] expected)
+    {
+        var items = NodeSetFrom(["a", "b"]);
+
+        Mutate(items, operation, ["b", "c"]);
+
+        items.Should().BeEquivalentTo(expected);
+    }
+
+    [Theory]
+    [MemberData(nameof(MutationData))]
+    public void MutateWithNodeSetOfOtherSubject(string operation, string[] expected)
+    {
+        var items = NodeSetFrom(["a", "b"]);
+        var other = NodeSetFrom(["b", "c"], OtherAnchorIn(g));
+
+        Mutate(items, operation, other);
+
+        items.Should().BeEquivalentTo(expected);
+        other.Should().BeEquivalentTo(["b", "c"]);
+    }
+
+    [Theory]
+    [MemberData(nameof(MutationData))]
+    public void MutateWithNodeSetOfOtherGraph(string operation, string[] expected)
+    {
+        var items = NodeSetFrom(["a", "b"]);
+        var other = NodeSetFrom(["b", "c"], OtherAnchorIn(new Graph()));
+
+        Mutate(items, operation, other);
+
+        items.Should().BeEquivalentTo(expected);
+        other.Should().BeEquivalentTo(["b", "c"]);
+    }
+
+    [Theory]
+    [InlineData(nameof(ISet<>.UnionWith), new[] { "a", "b" })]
+    [InlineData(nameof(ISet<>.ExceptWith), new string[0])]
+    [InlineData(nameof(ISet<>.IntersectWith), new[] { "a", "b" })]
+    [InlineData(nameof(ISet<>.SymmetricExceptWith), new string[0])]
+    public void MutateWithSelf(string operation, string[] expected)
+    {
+        var items = NodeSetFrom(["a", "b"]);
+
+        Mutate(items, operation, items);
+
+        items.Should().BeEquivalentTo(expected);
+    }
+
+    [Fact]
+    public void UnionWithNodeSetPreservesDatatype()
+    {
+        var integer = factory.CreateLiteralNode("1", UriFactory.Create(XmlSpecsHelper.XmlSchemaDataTypeInteger));
+        var otherAnchor = OtherAnchorIn(g);
+        g.Assert(otherAnchor, predicate, integer);
+        var items = new NodeSet<long>(anchor, predicate, segment, NodeMappings.From, ValueMappings.As<long>);
+        var other = new NodeSet<long>(otherAnchor, predicate, segment, NodeMappings.From, ValueMappings.As<long>);
+
+        items.UnionWith(other);
+
+        g.ContainsTriple(new Triple(anchor, predicate, integer)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void UnionWithNodeSetOfOtherMappingUsesOwnMapping()
+    {
+        var uri = new Uri("http://example.com/o");
+        var items = new NodeSet<Uri>(anchor, predicate, segment, NodeMappings.From, ValueMappings.As<Uri>);
+        var other = new NodeSet<Uri>(OtherAnchorIn(g), predicate, segment, NodeMappings.StringLiteralFromUri, ValueMappings.UriFromStringLiteral) { uri };
+
+        items.UnionWith(other);
+
+        g.ContainsTriple(new Triple(anchor, predicate, factory.CreateUriNode(uri))).Should().BeTrue();
+    }
+
+    private static void Mutate(ISet<string> items, string operation, IEnumerable<string> other)
+    {
+        Action<IEnumerable<string>> mutate = operation switch
+        {
+            nameof(ISet<>.UnionWith) => items.UnionWith,
+            nameof(ISet<>.ExceptWith) => items.ExceptWith,
+            nameof(ISet<>.IntersectWith) => items.IntersectWith,
+            nameof(ISet<>.SymmetricExceptWith) => items.SymmetricExceptWith,
+            _ => throw new ArgumentOutOfRangeException(nameof(operation)),
+        };
+
+        mutate(other);
+    }
+
+    private static GraphWrapperNode OtherAnchorIn(IGraph graph) => factory.CreateUriNode(UriFactory.Create("http://example.com/other")).In(graph);
+
+    private ISet<string> NodeSetFrom(IEnumerable<string> items) => NodeSetFrom(items, anchor);
+
+    private static ISet<string> NodeSetFrom(IEnumerable<string> items, GraphWrapperNode anchor)
     {
         var nodes = new NodeSet<string>(anchor, predicate, segment, NodeMappings.From, ValueMappings.As<string>);
 
