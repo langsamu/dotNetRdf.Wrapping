@@ -36,6 +36,24 @@ public class WrappingDictionaryTest
     public void IndexerGet() => dictionary[english].Should().Be("one");
 
     [Fact]
+    public void IndexerSetReplaces()
+    {
+        dictionary[english] = "two";
+
+        dictionary.Should().HaveCount(2);
+        dictionary[english].Should().Be("two");
+    }
+
+    [Fact]
+    public void RemoveKey()
+    {
+        dictionary.Remove(english).Should().BeTrue();
+        dictionary.Remove(english).Should().BeFalse();
+
+        dictionary.Keys.Should().BeEquivalentTo([german]);
+    }
+
+    [Fact]
     public void Clear()
     {
         dictionary.Clear();

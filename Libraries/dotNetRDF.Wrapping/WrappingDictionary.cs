@@ -64,16 +64,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
         throw new NotImplementedException();
     }
 
-    public bool Remove(T key)
-    {
-        var contains = ContainsKey(key);
-
-        var t = Statements
-            .Where(t => KeyEquals(PairFrom(t), key));
-        subject.Graph.Retract(t);
-
-        return contains;
-    }
+    public bool Remove(T key) => RemoveWhere(pair => KeyEquals(pair, key));
 
     public bool Remove(KeyValuePair<T, K> item)
     {
@@ -97,4 +88,13 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
     private KeyValuePair<T, K> PairFrom(Triple statement) => valueMapping(statement.Object.In(subject.Graph));
 
     private static bool KeyEquals(KeyValuePair<T, K> pair, T key) => EqualityComparer<T>.Default.Equals(pair.Key, key);
+
+    private bool RemoveWhere(Func<KeyValuePair<T, K>, bool> matches)
+    {
+        var statements = Statements.Where(statement => matches(PairFrom(statement))).ToArray();
+
+        subject.Graph.Retract(statements);
+
+        return statements.Length > 0;
+    }
 }
