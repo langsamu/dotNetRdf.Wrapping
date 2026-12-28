@@ -20,7 +20,7 @@ public static class ValueMappings
             var result => throw new InvalidCastException($"Cannot cast [{result}] to [{typeof(T)}]"),
         };
 
-    public static string StringFromIri(GraphWrapperNode? node) => (node as IUriNode).Uri.ToString();
+    public static string? StringFromIri(GraphWrapperNode? node) => node is null ? null : (node as IUriNode).Uri.ToString();
 
     public static GraphWrapperNode? AsIs(GraphWrapperNode? node) => node;
 
@@ -31,16 +31,21 @@ public static class ValueMappings
 
     public static T EnumFromName<T>(GraphWrapperNode? node) where T : Enum => (T)Enum.Parse(typeof(T), (node as ILiteralNode).Value);
 
-    public static Uri UriFromStringLiteral(GraphWrapperNode? node) => new((node as ILiteralNode).Value);
+    public static Uri? UriFromStringLiteral(GraphWrapperNode? node) => node is null ? null : new((node as ILiteralNode).Value);
 
     public static DateTimeOffset DateTimeOffsetFromStringLiteral(GraphWrapperNode? node) => DateTimeOffset.Parse((node as ILiteralNode).Value);
 
-    public static Regex RegexFromStringLiteral(GraphWrapperNode? node) => new((node as ILiteralNode).Value);
+    public static Regex? RegexFromStringLiteral(GraphWrapperNode? node) => node is null ? null : new((node as ILiteralNode).Value);
 
     public static IGraph? GraphFromGraphLiteral(GraphWrapperNode? node) => (node as IGraphLiteralNode)?.SubGraph;
 
-    public static GraphPattern GraphPatternFromGraphLiteral(GraphWrapperNode? node)
+    public static GraphPattern? GraphPatternFromGraphLiteral(GraphWrapperNode? node)
     {
+        if (node is null)
+        {
+            return null;
+        }
+
         if (node is not IGraphLiteralNode { NodeType: NodeType.GraphLiteral } graphLiteral)
         {
             throw new Exception("unknown node type");

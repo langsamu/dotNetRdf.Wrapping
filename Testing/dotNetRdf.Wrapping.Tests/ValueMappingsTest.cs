@@ -113,5 +113,24 @@ public class ValueMappingsTest
         }
     }
 
+    [Fact]
+    public void MissingStringFromIriIsNull() => Missing(ValueMappings.StringFromIri).Should().BeNull();
+
+    [Fact]
+    public void MissingUriFromStringLiteralIsNull() => Missing(ValueMappings.UriFromStringLiteral).Should().BeNull();
+
+    [Fact]
+    public void MissingRegexFromStringLiteralIsNull() => Missing(ValueMappings.RegexFromStringLiteral).Should().BeNull();
+
+    [Fact]
+    public void MissingGraphPatternFromGraphLiteralIsNull() => Missing(ValueMappings.GraphPatternFromGraphLiteral).Should().BeNull();
+
+    private static T? Missing<T>(ValueMapping<T> map) where T : class
+    {
+        var subject = new UriNode(new Uri("http://example.com/s")).In(new Graph());
+
+        return subject.Singular("http://example.com/p", map);
+    }
+
     class UnknownClass { }
 }
