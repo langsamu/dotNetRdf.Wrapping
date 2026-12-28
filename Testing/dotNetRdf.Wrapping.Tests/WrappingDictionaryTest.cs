@@ -33,6 +33,9 @@ public class WrappingDictionaryTest
     public void Values() => dictionary.Values.Should().BeEquivalentTo(["one", "eins"]);
 
     [Fact]
+    public void IndexerGet() => dictionary[english].Should().Be("one");
+
+    [Fact]
     public void Clear()
     {
         dictionary.Clear();

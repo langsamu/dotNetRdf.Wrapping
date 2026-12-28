@@ -10,7 +10,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
     public K this[T key]
     {
         get => Pairs
-            .Where(k => EqualityComparer<T>.Default.Equals(k.Key, key))
+            .Where(pair => KeyEquals(pair, key))
             .Select(x => x.Value)
             .Single();
 
@@ -51,8 +51,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
     public bool ContainsKey(T key)
     {
         return Pairs
-            .Select(v => v.Key)
-            .Any(k => EqualityComparer<T>.Default.Equals(k, key));
+            .Any(pair => KeyEquals(pair, key));
     }
 
     public void CopyTo(KeyValuePair<T, K>[] array, int arrayIndex)
@@ -70,7 +69,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
         var contains = ContainsKey(key);
 
         var t = Statements
-            .Where(t => EqualityComparer<T>.Default.Equals(PairFrom(t).Key, key));
+            .Where(t => KeyEquals(PairFrom(t), key));
         subject.Graph.Retract(t);
 
         return contains;
@@ -96,4 +95,6 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
     private IEnumerable<KeyValuePair<T, K>> Pairs => Statements.Select(PairFrom);
 
     private KeyValuePair<T, K> PairFrom(Triple statement) => valueMapping(statement.Object.In(subject.Graph));
+
+    private static bool KeyEquals(KeyValuePair<T, K> pair, T key) => EqualityComparer<T>.Default.Equals(pair.Key, key);
 }
