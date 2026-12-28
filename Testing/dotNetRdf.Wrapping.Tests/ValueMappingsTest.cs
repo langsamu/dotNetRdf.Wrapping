@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using VDS.RDF.Nodes;
 using VDS.RDF.Parsing;
 
@@ -85,6 +86,31 @@ public class ValueMappingsTest
         var n = new UriNode(uri).In(g);
 
         ValueMappings.As<Uri>(n).Should().Be(uri);
+    }
+
+    [Theory]
+    [InlineData("en-GB")]
+    [InlineData("fi-FI")]
+    [InlineData("th-TH")]
+    [InlineData("ar-SA")]
+    public void DateTimeOffsetFromStringLiteralIgnoresCurrentCulture(string culture)
+    {
+        var g = new Graph();
+        var n = new LiteralNode("2025-06-07T08:09:10+02:00").In(g);
+        var original = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+
+            var value = ValueMappings.DateTimeOffsetFromStringLiteral(n);
+
+            value.Should().BeExactly(new DateTimeOffset(2025, 6, 7, 8, 9, 10, TimeSpan.FromHours(2)));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 
     class UnknownClass { }

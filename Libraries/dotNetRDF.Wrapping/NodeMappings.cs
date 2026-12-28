@@ -44,7 +44,7 @@ public static class NodeMappings
 
     public static GraphWrapperNode StringLiteralFromUri(Uri value, IGraph graph) => From(value.AbsoluteUri, graph);
 
-    public static GraphWrapperNode StringLiteralFromDateTimeOffset(DateTimeOffset? value, IGraph graph) => From(value?.ToString("yyyy-MM-dd'T'HH:mm:sszzz"), graph);
+    public static GraphWrapperNode StringLiteralFromDateTimeOffset(DateTimeOffset? value, IGraph graph) => From(value?.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture), graph);
 
     public static GraphWrapperNode GraphLiteraFromGraph(IGraph value, IGraph graph) => graph.CreateGraphLiteralNode(value).In(graph);
 

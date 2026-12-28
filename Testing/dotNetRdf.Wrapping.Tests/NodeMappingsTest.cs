@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using VDS.RDF.Parsing;
 
 namespace VDS.RDF.Wrapping;
@@ -54,5 +55,29 @@ public class NodeMappingsTest
         var node = NodeMappings.From(Guid.NewGuid(), g);
 
         node.Graph.Should().BeSameAs(g);
+    }
+
+    [Theory]
+    [InlineData("en-GB")]
+    [InlineData("fi-FI")]
+    [InlineData("th-TH")]
+    [InlineData("ar-SA")]
+    public void StringLiteralFromDateTimeOffsetIgnoresCurrentCulture(string culture)
+    {
+        var value = new DateTimeOffset(2025, 6, 7, 8, 9, 10, TimeSpan.FromHours(2));
+        var original = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+
+            var node = (ILiteralNode)NodeMappings.StringLiteralFromDateTimeOffset(value, g);
+
+            node.Value.Should().Be("2025-06-07T08:09:10+02:00");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 }
