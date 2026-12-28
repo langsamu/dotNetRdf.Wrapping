@@ -32,7 +32,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
 
     public int Count => Statements.Count();
 
-    public bool IsReadOnly => throw new NotImplementedException();
+    public bool IsReadOnly => false;
 
     public void Add(T key, K value) => Add(new KeyValuePair<T, K>(key, value));
 
@@ -43,10 +43,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
         subject.Graph.Retract(Statements);
     }
 
-    public bool Contains(KeyValuePair<T, K> item)
-    {
-        throw new NotImplementedException();
-    }
+    public bool Contains(KeyValuePair<T, K> item) => Pairs.Contains(item);
 
     public bool ContainsKey(T key)
     {
@@ -54,26 +51,21 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
             .Any(pair => KeyEquals(pair, key));
     }
 
-    public void CopyTo(KeyValuePair<T, K>[] array, int arrayIndex)
-    {
-        throw new NotImplementedException();
-    }
+    public void CopyTo(KeyValuePair<T, K>[] array, int arrayIndex) => Pairs.ToArray().CopyTo(array, arrayIndex);
 
-    public IEnumerator<KeyValuePair<T, K>> GetEnumerator()
-    {
-        throw new NotImplementedException();
-    }
+    public IEnumerator<KeyValuePair<T, K>> GetEnumerator() => Pairs.GetEnumerator();
 
     public bool Remove(T key) => RemoveWhere(pair => KeyEquals(pair, key));
 
-    public bool Remove(KeyValuePair<T, K> item)
-    {
-        throw new NotImplementedException();
-    }
+    public bool Remove(KeyValuePair<T, K> item) => RemoveWhere(pair => pair.Equals(item));
 
     public bool TryGetValue(T key, out K value)
     {
-        throw new NotImplementedException();
+        var values = Pairs.Where(pair => KeyEquals(pair, key)).Select(pair => pair.Value).ToArray();
+
+        value = values.SingleOrDefault()!;
+
+        return values.Length > 0;
     }
 
     IEnumerator IEnumerable.GetEnumerator()

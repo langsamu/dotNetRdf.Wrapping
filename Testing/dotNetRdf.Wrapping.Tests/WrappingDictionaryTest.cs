@@ -1,5 +1,7 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace VDS.RDF.Wrapping;
 
@@ -9,6 +11,7 @@ public class WrappingDictionaryTest
     private readonly static INode predicate = factory.CreateUriNode(UriFactory.Create("http://example.com/p"));
     private readonly static CultureInfo english = CultureInfo.GetCultureInfo("en");
     private readonly static CultureInfo german = CultureInfo.GetCultureInfo("de");
+    private readonly static CultureInfo french = CultureInfo.GetCultureInfo("fr");
 
     private readonly Graph g = new();
     private readonly GraphWrapperNode subject;
@@ -24,6 +27,9 @@ public class WrappingDictionaryTest
     }
 
     [Fact]
+    public void IsReadOnly() => dictionary.IsReadOnly.Should().BeFalse();
+
+    [Fact]
     public void Count() => dictionary.Count.Should().Be(2);
 
     [Fact]
@@ -31,6 +37,12 @@ public class WrappingDictionaryTest
 
     [Fact]
     public void Values() => dictionary.Values.Should().BeEquivalentTo(["one", "eins"]);
+
+    [Fact]
+    public void GetEnumerator() => dictionary.ToArray().Should().BeEquivalentTo([Pair(english, "one"), Pair(german, "eins")]);
+
+    [Fact]
+    public void GetEnumeratorNonGeneric() => ((IEnumerable)dictionary).Cast<KeyValuePair<CultureInfo, string>>().Should().HaveCount(2);
 
     [Fact]
     public void IndexerGet() => dictionary[english].Should().Be("one");
@@ -45,6 +57,39 @@ public class WrappingDictionaryTest
     }
 
     [Fact]
+    public void TryGetValue()
+    {
+        dictionary.TryGetValue(english, out var value).Should().BeTrue();
+        value.Should().Be("one");
+    }
+
+    [Fact]
+    public void TryGetValueMissing()
+    {
+        dictionary.TryGetValue(french, out var value).Should().BeFalse();
+        value.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("en", "one", true)]
+    [InlineData("en", "two", false)]
+    [InlineData("fr", "one", false)]
+    public void ContainsPair(string language, string value, bool expected) => dictionary
+        .Contains(Pair(CultureInfo.GetCultureInfo(language), value))
+        .Should().Be(expected);
+
+    [Theory]
+    [InlineData("en", "one", true, 1)]
+    [InlineData("en", "two", false, 2)]
+    [InlineData("fr", "one", false, 2)]
+    public void RemovePair(string language, string value, bool expected, int count)
+    {
+        dictionary.Remove(Pair(CultureInfo.GetCultureInfo(language), value)).Should().Be(expected);
+
+        dictionary.Count.Should().Be(count);
+    }
+
+    [Fact]
     public void RemoveKey()
     {
         dictionary.Remove(english).Should().BeTrue();
@@ -54,10 +99,24 @@ public class WrappingDictionaryTest
     }
 
     [Fact]
+    public void CopyTo()
+    {
+        var array = new KeyValuePair<CultureInfo, string>[4];
+
+        dictionary.CopyTo(array, 1);
+
+        array[0].Should().Be(default(KeyValuePair<CultureInfo, string>));
+        array[1..3].Should().BeEquivalentTo([Pair(english, "one"), Pair(german, "eins")]);
+        array[3].Should().Be(default(KeyValuePair<CultureInfo, string>));
+    }
+
+    [Fact]
     public void Clear()
     {
         dictionary.Clear();
 
         g.IsEmpty.Should().BeTrue();
     }
+
+    private static KeyValuePair<CultureInfo, string> Pair(CultureInfo key, string value) => new(key, value);
 }
