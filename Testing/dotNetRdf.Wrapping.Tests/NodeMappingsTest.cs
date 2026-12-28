@@ -100,4 +100,32 @@ public class NodeMappingsTest
             CultureInfo.CurrentCulture = original;
         }
     }
+
+    [Theory]
+    [InlineData("en-GB")]
+    [InlineData("fi-FI")]
+    [InlineData("th-TH")]
+    [InlineData("ar-SA")]
+    public void FromDateIgnoresCurrentCulture(string culture)
+    {
+        var unspecified = new DateTime(2025, 6, 7, 8, 9, 10);
+        var utc = DateTime.SpecifyKind(unspecified, DateTimeKind.Utc);
+        var offset = new DateTimeOffset(unspecified, TimeSpan.FromHours(2));
+        var original = CultureInfo.CurrentCulture;
+
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+
+            NodeMappings.From(unspecified, g).Should().Be(DateTimeLiteral("2025-06-07T08:09:10.000000"));
+            NodeMappings.From(utc, g).Should().Be(DateTimeLiteral("2025-06-07T08:09:10.000000Z"));
+            NodeMappings.From(offset, g).Should().Be(DateTimeLiteral("2025-06-07T08:09:10.000000+02:00"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
+    }
+
+    private static LiteralNode DateTimeLiteral(string value) => new(value, new Uri(XmlSpecsHelper.XmlSchemaDataTypeDateTime));
 }
