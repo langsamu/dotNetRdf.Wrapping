@@ -9,9 +9,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
 {
     public K this[T key]
     {
-        get => Statements
-            .Select(t => t.Object)
-            .Select(obj => valueMapping(obj.In(subject.Graph)))
+        get => Pairs
             .Where(k => EqualityComparer<T>.Default.Equals(k.Key, key))
             .Select(x => x.Value)
             .Single();
@@ -23,16 +21,12 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
         }
     }
 
-    public ICollection<T> Keys => Statements
-        .Select(t => t.Object)
-        .Select(obj => valueMapping(obj.In(subject.Graph)))
+    public ICollection<T> Keys => Pairs
         .Select(x => x.Key)
         .Distinct()
         .ToList();
 
-    public ICollection<K> Values => Statements
-        .Select(t => t.Object)
-        .Select(obj => valueMapping(obj.In(subject.Graph)))
+    public ICollection<K> Values => Pairs
         .Select(l => l.Value)
         .ToList();
 
@@ -56,10 +50,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
 
     public bool ContainsKey(T key)
     {
-        return Statements
-            .Select(t => t.Object)
-            .Select(o => o.In(subject.Graph))
-            .Select(o => valueMapping(o))
+        return Pairs
             .Select(v => v.Key)
             .Any(k => EqualityComparer<T>.Default.Equals(k, key));
     }
@@ -79,7 +70,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
         var contains = ContainsKey(key);
 
         var t = Statements
-            .Where(t => EqualityComparer<T>.Default.Equals(valueMapping(t.Object.In(subject.Graph)).Key, key));
+            .Where(t => EqualityComparer<T>.Default.Equals(PairFrom(t).Key, key));
         subject.Graph.Retract(t);
 
         return contains;
@@ -101,4 +92,8 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
     }
 
     private IEnumerable<Triple> Statements => subject.Graph.GetTriplesWithSubjectPredicate(subject, predicate);
+
+    private IEnumerable<KeyValuePair<T, K>> Pairs => Statements.Select(PairFrom);
+
+    private KeyValuePair<T, K> PairFrom(Triple statement) => valueMapping(statement.Object.In(subject.Graph));
 }

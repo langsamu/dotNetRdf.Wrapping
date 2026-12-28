@@ -27,6 +27,12 @@ public class WrappingDictionaryTest
     public void Count() => dictionary.Count.Should().Be(2);
 
     [Fact]
+    public void Keys() => dictionary.Keys.Should().BeEquivalentTo([english, german]);
+
+    [Fact]
+    public void Values() => dictionary.Values.Should().BeEquivalentTo(["one", "eins"]);
+
+    [Fact]
     public void Clear()
     {
         dictionary.Clear();
