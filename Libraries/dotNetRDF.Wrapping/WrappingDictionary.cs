@@ -9,10 +9,9 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
 {
     public K this[T key]
     {
-        get => Pairs
-            .Where(pair => KeyEquals(pair, key))
-            .Select(x => x.Value)
-            .Single();
+        get => TryGetValue(key, out var value)
+            ? value
+            : throw new KeyNotFoundException($"The key [{key}] was not found");
 
         set
         {

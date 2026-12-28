@@ -48,6 +48,11 @@ public class WrappingDictionaryTest
     public void IndexerGet() => dictionary[english].Should().Be("one");
 
     [Fact]
+    public void IndexerGetMissing() => dictionary
+        .Invoking(d => d[french])
+        .Should().ThrowExactly<KeyNotFoundException>();
+
+    [Fact]
     public void IndexerSetReplaces()
     {
         dictionary[english] = "two";
