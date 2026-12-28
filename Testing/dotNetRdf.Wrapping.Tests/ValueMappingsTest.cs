@@ -125,7 +125,27 @@ public class ValueMappingsTest
     [Fact]
     public void MissingGraphPatternFromGraphLiteralIsNull() => Missing(ValueMappings.GraphPatternFromGraphLiteral).Should().BeNull();
 
-    private static T? Missing<T>(ValueMapping<T> map) where T : class
+    [Fact]
+    public void MissingDateTimeOffsetFromStringLiteralIsNull() => Missing(ValueMappings.DateTimeOffsetFromStringLiteral).Should().BeNull();
+
+    [Fact]
+    public void MissingToEnumIsNull() => Missing(ValueMappings.ToEnum<DayOfWeek>).Should().BeNull();
+
+    [Fact]
+    public void MissingEnumFromNameIsNull() => Missing(ValueMappings.EnumFromName<DayOfWeek>).Should().BeNull();
+
+    [Fact]
+    public void MissingEnumFromUriIsNull() => Missing(ValueMappings.EnumFromUri<DayOfWeek>("http://example.com/")).Should().BeNull();
+
+    [Fact]
+    public void ToEnumConverts()
+    {
+        var n = new LongNode(1).In(new Graph());
+
+        ValueMappings.ToEnum<DayOfWeek>(n).Should().Be(DayOfWeek.Monday);
+    }
+
+    private static T? Missing<T>(ValueMapping<T> map)
     {
         var subject = new UriNode(new Uri("http://example.com/s")).In(new Graph());
 

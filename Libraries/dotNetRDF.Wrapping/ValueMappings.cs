@@ -27,13 +27,13 @@ public static class ValueMappings
     public static KeyValuePair<CultureInfo, string> AsLangStringPair(GraphWrapperNode? node) => new(
         CultureInfo.GetCultureInfo((node as ILiteralNode).Language), (node as ILiteralNode).Value);
 
-    public static T ToEnum<T>(GraphWrapperNode? node) where T : Enum => (T)Enum.ToObject(typeof(T), node.AsValuedNode().AsInteger());
+    public static T? ToEnum<T>(GraphWrapperNode? node) where T : struct, Enum => node is null ? null : (T)Enum.ToObject(typeof(T), node.AsValuedNode().AsInteger());
 
-    public static T EnumFromName<T>(GraphWrapperNode? node) where T : Enum => (T)Enum.Parse(typeof(T), (node as ILiteralNode).Value);
+    public static T? EnumFromName<T>(GraphWrapperNode? node) where T : struct, Enum => node is null ? null : (T)Enum.Parse(typeof(T), (node as ILiteralNode).Value);
 
     public static Uri? UriFromStringLiteral(GraphWrapperNode? node) => node is null ? null : new((node as ILiteralNode).Value);
 
-    public static DateTimeOffset DateTimeOffsetFromStringLiteral(GraphWrapperNode? node) => DateTimeOffset.Parse((node as ILiteralNode).Value);
+    public static DateTimeOffset? DateTimeOffsetFromStringLiteral(GraphWrapperNode? node) => node is null ? null : DateTimeOffset.Parse((node as ILiteralNode).Value);
 
     public static Regex? RegexFromStringLiteral(GraphWrapperNode? node) => node is null ? null : new((node as ILiteralNode).Value);
 
@@ -78,7 +78,7 @@ public static class ValueMappings
         };
     }
 
-    public static ValueMapping<T> EnumFromUri<T>(string prefix) where T : Enum => node =>
+    public static ValueMapping<T?> EnumFromUri<T>(string prefix) where T : struct, Enum => node =>
     {
         if (node is null)
         {
