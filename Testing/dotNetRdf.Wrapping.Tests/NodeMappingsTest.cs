@@ -58,6 +58,26 @@ public class NodeMappingsTest
     }
 
     [Theory]
+    [InlineData("http://example.com/ns#", "http://example.com/ns#Monday")]
+    [InlineData("http://example.com/ns/", "http://example.com/ns/Monday")]
+    public void UriFromEnumAppendsNameToPrefix(string prefix, string expected)
+    {
+        var node = (IUriNode)NodeMappings.UriFromEnum<DayOfWeek>(prefix)(DayOfWeek.Monday, g);
+
+        node.Uri.AbsoluteUri.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("http://example.com/ns#")]
+    [InlineData("http://example.com/ns/")]
+    public void EnumRoundTripsThroughUri(string prefix)
+    {
+        var node = NodeMappings.UriFromEnum<DayOfWeek>(prefix)(DayOfWeek.Monday, g);
+
+        ValueMappings.EnumFromUri<DayOfWeek>(prefix)(node).Should().Be(DayOfWeek.Monday);
+    }
+
+    [Theory]
     [InlineData("en-GB")]
     [InlineData("fi-FI")]
     [InlineData("th-TH")]

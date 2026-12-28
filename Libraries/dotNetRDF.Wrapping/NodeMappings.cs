@@ -40,7 +40,16 @@ public static class NodeMappings
 
     public static GraphWrapperNode NameFromEnum<T>(T? enumeration, IGraph graph) => From(Enum.GetName(Nullable.GetUnderlyingType(typeof(T)), enumeration), graph);
 
-    public static NodeMapping<T> UriFromEnum<T>(string prefix) where T : Enum => (enumeration, graph) => From(new Uri(new Uri(prefix), Enum.GetName(typeof(T), enumeration)), graph);
+    public static NodeMapping<T> UriFromEnum<T>(string prefix) where T : Enum => (enumeration, graph) =>
+    {
+        var name = Enum.GetName(typeof(T), enumeration);
+
+        var uri = prefix.EndsWith("#")
+            ? new Uri(prefix + name)
+            : new Uri(new Uri(prefix), name);
+
+        return From(uri, graph);
+    };
 
     public static GraphWrapperNode StringLiteralFromUri(Uri value, IGraph graph) => From(value.AbsoluteUri, graph);
 
