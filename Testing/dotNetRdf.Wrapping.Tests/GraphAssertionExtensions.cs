@@ -4,7 +4,6 @@ using FluentAssertions.Primitives;
 using System.Collections.Generic;
 using System.Linq;
 using VDS.RDF.Writing.Formatting;
-using Formatter = FluentAssertions.Formatting.Formatter;
 
 namespace VDS.RDF.Wrapping;
 
@@ -12,8 +11,6 @@ internal static class GraphAssertionExtensions
 {
     internal static GraphAssertions Should(this IGraph instance)
     {
-        Formatter.AddFormatter(new tf(instance.NamespaceMap));
-        Formatter.AddFormatter(new tfx());
         return new(instance, AssertionChain.GetOrCreate());
     }
 
@@ -34,6 +31,10 @@ internal static class GraphAssertionExtensions
         [CustomAssertion]
         internal AndConstraint<GraphAssertions> BeIsomorphicWith(IGraph other, string because = "", params object[] becauseArgs)
         {
+            using var scope = new AssertionScope();
+            scope.FormattingOptions.AddFormatter(new tf(Subject.NamespaceMap));
+            scope.FormattingOptions.AddFormatter(new tfx());
+
             chain
                 .BecauseOf(because, becauseArgs)
                 .Given(() => new GraphDiff().Difference(other, Subject))
