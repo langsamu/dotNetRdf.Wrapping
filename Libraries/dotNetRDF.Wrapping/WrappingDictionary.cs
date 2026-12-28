@@ -9,7 +9,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
 {
     public K this[T key]
     {
-        get => subject.Graph.GetTriplesWithSubjectPredicate(subject, predicate)
+        get => Statements
             .Select(t => t.Object)
             .Select(obj => valueMapping(obj.In(subject.Graph)))
             .Where(k => EqualityComparer<T>.Default.Equals(k.Key, key))
@@ -23,20 +23,20 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
         }
     }
 
-    public ICollection<T> Keys => subject.Graph.GetTriplesWithSubjectPredicate(subject, predicate)
+    public ICollection<T> Keys => Statements
         .Select(t => t.Object)
         .Select(obj => valueMapping(obj.In(subject.Graph)))
         .Select(x => x.Key)
         .Distinct()
         .ToList();
 
-    public ICollection<K> Values => subject.Graph.GetTriplesWithSubjectPredicate(subject, predicate)
+    public ICollection<K> Values => Statements
         .Select(t => t.Object)
         .Select(obj => valueMapping(obj.In(subject.Graph)))
         .Select(l => l.Value)
         .ToList();
 
-    public int Count => subject.Graph.GetTriplesWithSubjectPredicate(subject, predicate).Count();
+    public int Count => Statements.Count();
 
     public bool IsReadOnly => throw new NotImplementedException();
 
@@ -46,7 +46,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
 
     public void Clear()
     {
-        subject.Graph.Retract(subject.Graph.GetTriplesWithSubjectPredicate(subject, predicate));
+        subject.Graph.Retract(Statements);
     }
 
     public bool Contains(KeyValuePair<T, K> item)
@@ -56,8 +56,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
 
     public bool ContainsKey(T key)
     {
-        return subject.Graph
-            .GetTriplesWithSubjectPredicate(subject, predicate)
+        return Statements
             .Select(t => t.Object)
             .Select(o => o.In(subject.Graph))
             .Select(o => valueMapping(o))
@@ -79,8 +78,7 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
     {
         var contains = ContainsKey(key);
 
-        var t = subject.Graph
-            .GetTriplesWithSubjectPredicate(subject, predicate)
+        var t = Statements
             .Where(t => EqualityComparer<T>.Default.Equals(valueMapping(t.Object.In(subject.Graph)).Key, key));
         subject.Graph.Retract(t);
 
@@ -101,4 +99,6 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
     {
         return GetEnumerator();
     }
+
+    private IEnumerable<Triple> Statements => subject.Graph.GetTriplesWithSubjectPredicate(subject, predicate);
 }
