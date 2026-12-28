@@ -35,7 +35,15 @@ public class WrappingDictionary<T, K>(GraphWrapperNode subject, INode predicate,
 
     public void Add(T key, K value) => Add(new KeyValuePair<T, K>(key, value));
 
-    public void Add(KeyValuePair<T, K> item) => subject.Graph.Assert(subject, predicate, nodeMapping(item, subject.Graph));
+    public void Add(KeyValuePair<T, K> item)
+    {
+        if (ContainsKey(item.Key))
+        {
+            throw new ArgumentException($"The key [{item.Key}] already exists");
+        }
+
+        subject.Graph.Assert(subject, predicate, nodeMapping(item, subject.Graph));
+    }
 
     public void Clear()
     {

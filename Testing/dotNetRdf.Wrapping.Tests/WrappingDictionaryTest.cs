@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
@@ -74,6 +75,29 @@ public class WrappingDictionaryTest
         dictionary.TryGetValue(french, out var value).Should().BeFalse();
         value.Should().BeNull();
     }
+
+    [Fact]
+    public void Add()
+    {
+        dictionary.Add(french, "un");
+
+        g.ContainsTriple(new Triple(subject, predicate, factory.CreateLiteralNode("un", "fr"))).Should().BeTrue();
+    }
+
+    [Fact]
+    public void AddExistingKey()
+    {
+        dictionary
+            .Invoking(d => d.Add(english, "two"))
+            .Should().ThrowExactly<ArgumentException>();
+
+        dictionary[english].Should().Be("one");
+    }
+
+    [Fact]
+    public void AddPairWithExistingKey() => dictionary
+        .Invoking(d => d.Add(Pair(english, "two")))
+        .Should().ThrowExactly<ArgumentException>();
 
     [Theory]
     [InlineData("en", "one", true)]
