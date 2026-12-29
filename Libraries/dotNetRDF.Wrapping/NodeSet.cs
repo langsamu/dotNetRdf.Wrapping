@@ -24,7 +24,7 @@ internal class NodeSet<T>(GraphWrapperNode anchor, INode predicate, TripleSegmen
 
     public bool IsReadOnly => false;
 
-    public bool Add(T item) => graph.Assert(StatementFrom(item));
+    public bool Add(T item) => graph.Assert(StatementsFrom([item]));
 
     void ICollection<T>.Add(T item) => Add(item);
 
@@ -34,7 +34,7 @@ internal class NodeSet<T>(GraphWrapperNode anchor, INode predicate, TripleSegmen
 
     public void CopyTo(T[] array, int arrayIndex) => Values.ToArray().CopyTo(array, arrayIndex);
 
-    public bool Remove(T item) => graph.Retract(StatementFrom(item));
+    public bool Remove(T item) => graph.Retract(StatementsFrom([item]));
 
     public void ExceptWith(IEnumerable<T> other) => graph.Retract(StatementsFrom(other));
 
@@ -73,15 +73,15 @@ internal class NodeSet<T>(GraphWrapperNode anchor, INode predicate, TripleSegmen
         TripleSegment.Object or _ => graph.GetTriplesWithPredicateObject(predicate, anchor),
     };
 
-    private IEnumerable<GraphWrapperNode> Nodes => segment switch
-    {
-        TripleSegment.Subject => Statements.Select(statement => statement.Object).In(graph),
-        TripleSegment.Object or _ => Statements.Select(statement => statement.Subject).In(graph),
-    };
+    private IEnumerable<GraphWrapperNode> Nodes => Statements.Select(NodeOf);
 
     private IEnumerable<T?> Values => Nodes.Select(toValue.Invoke);
 
-    private Triple StatementFrom(T value) => StatementWith(NodeFrom(value));
+    private GraphWrapperNode NodeOf(Triple statement) => segment switch
+    {
+        TripleSegment.Subject => statement.Object.In(graph),
+        TripleSegment.Object or _ => statement.Subject.In(graph),
+    };
 
     private Triple StatementWith(INode node) => segment switch
     {
@@ -98,9 +98,18 @@ internal class NodeSet<T>(GraphWrapperNode anchor, INode predicate, TripleSegmen
     private IEnumerable<Triple> StatementsFrom(IEnumerable<T> other) => other switch
     {
         null => throw new ArgumentNullException(nameof(other)),
-        NodeSet<T> otherSet when otherSet.toNode == toNode => otherSet.Nodes.Select(StatementWith),
+        NodeSet<T> otherSet when otherSet.toNode == toNode => StatementsFrom(otherSet.Nodes, toValue.Invoke, node => node),
         IGraph otherGraph => otherGraph.Triples,
         IEnumerable<Triple> otherTriples => otherTriples,
-        _ => other.Select(StatementFrom)
+        _ => StatementsFrom(other, value => value, NodeFrom)
     };
+
+    private IEnumerable<Triple> StatementsFrom<TItem>(IEnumerable<TItem> items, Func<TItem, T?> valueOf, Func<TItem, INode> nodeOf)
+    {
+        var existing = Statements.ToLookup(statement => toValue(NodeOf(statement)));
+
+        return items
+            .SelectMany(item => existing[valueOf(item)].DefaultIfEmpty(StatementWith(nodeOf(item))))
+            .ToArray();
+    }
 }

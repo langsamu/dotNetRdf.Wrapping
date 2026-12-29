@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using VDS.RDF.Parsing;
 using VDS.RDF.Writing;
 
@@ -319,9 +320,76 @@ public class NodeSetTest
         g.ContainsTriple(new Triple(anchor, predicate, factory.CreateUriNode(uri))).Should().BeTrue();
     }
 
-    private static void Mutate(ISet<string> items, string operation, IEnumerable<string> other)
+    [Fact]
+    public void RemoveFindsNodeOfEqualValue()
     {
-        Action<IEnumerable<string>> mutate = operation switch
+        var items = NodeSetWithInteger();
+
+        items.Remove(42).Should().BeTrue();
+
+        items.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void AddIgnoresEqualValue()
+    {
+        var items = NodeSetWithInteger();
+
+        items.Add(42).Should().BeFalse();
+
+        items.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(nameof(ISet<>.UnionWith), 1)]
+    [InlineData(nameof(ISet<>.ExceptWith), 0)]
+    [InlineData(nameof(ISet<>.IntersectWith), 1)]
+    [InlineData(nameof(ISet<>.SymmetricExceptWith), 0)]
+    public void MutateFindsNodeOfEqualValue(string operation, int expected)
+    {
+        var items = NodeSetWithInteger();
+
+        Mutate(items, operation, [42]);
+
+        items.Should().HaveCount(expected);
+    }
+
+    [Theory]
+    [InlineData(nameof(ISet<>.UnionWith), 1)]
+    [InlineData(nameof(ISet<>.ExceptWith), 0)]
+    [InlineData(nameof(ISet<>.IntersectWith), 1)]
+    [InlineData(nameof(ISet<>.SymmetricExceptWith), 0)]
+    public void MutateWithNodeSetFindsNodeOfEqualValue(string operation, int expected)
+    {
+        var items = NodeSetWithInteger();
+        var other = new NodeSet<long>(OtherAnchorIn(g), predicate, segment, NodeMappings.From, ValueMappings.As<long>) { 42 };
+
+        Mutate(items, operation, other);
+
+        items.Should().HaveCount(expected);
+        other.Should().Equal(42);
+    }
+
+    [Fact]
+    public void RemoveFindsEqualNodeWithoutValueEquality()
+    {
+        var items = new NodeSet<Regex>(anchor, predicate, segment, (regex, graph) => NodeMappings.From(regex.ToString(), graph), ValueMappings.RegexFromStringLiteral) { new("a") };
+
+        items.Remove(new("a")).Should().BeTrue();
+
+        items.Should().BeEmpty();
+    }
+
+    private ISet<long> NodeSetWithInteger()
+    {
+        g.Assert(anchor, predicate, factory.CreateLiteralNode("42", UriFactory.Create(XmlSpecsHelper.XmlSchemaDataTypeInteger)));
+
+        return new NodeSet<long>(anchor, predicate, segment, NodeMappings.From, ValueMappings.As<long>);
+    }
+
+    private static void Mutate<T>(ISet<T> items, string operation, IEnumerable<T> other)
+    {
+        Action<IEnumerable<T>> mutate = operation switch
         {
             nameof(ISet<>.UnionWith) => items.UnionWith,
             nameof(ISet<>.ExceptWith) => items.ExceptWith,
