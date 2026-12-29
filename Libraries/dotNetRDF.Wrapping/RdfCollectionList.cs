@@ -117,19 +117,14 @@ internal class RdfCollectionList<T>(INode? root, GraphWrapperNode subject, INode
 
     public bool Remove(T item)
     {
-        if (!Contains(item))
+        var index = IndexOf(item);
+
+        if (index < 0)
         {
             return false;
         }
 
-        graph.RemoveFromList(root, [item], NodeFrom);
-
-        if (!root.IsListRoot(graph))
-        {
-            RemoveAnchorTriple();
-            MakeEmpty();
-            AddAnchorTriple();
-        }
+        RemoveAt(index);
 
         return true;
     }

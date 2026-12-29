@@ -395,6 +395,32 @@ public class RdfCollectionListTest
     }
 
     [Fact]
+    public void RemoveFindsNodeOfEqualValue()
+    {
+        g.Assert(s, p, g.AssertList([factory.CreateLiteralNode("42", UriFactory.Create(XmlSpecsHelper.XmlSchemaDataTypeInteger))]));
+
+        var expected = new Graph();
+        expected.Assert(s, p, expected.AssertList([]));
+
+        var list = new GraphWrapperNode(s, g).List<long>(p, NodeMappings.From, ValueMappings.As<long>);
+
+        list.Remove(42).Should().BeTrue();
+        g.Should().BeIsomorphicWith(expected);
+    }
+
+    [Fact]
+    public void RemoveOnlyFirstOccurrence()
+    {
+        g.Assert(s, p, g.AssertList([o, s, o]));
+
+        var expected = new Graph();
+        expected.Assert(s, p, expected.AssertList([s, o]));
+
+        Collection.Remove(v).Should().BeTrue();
+        g.Should().BeIsomorphicWith(expected);
+    }
+
+    [Fact]
     public void RemoveAt()
     {
         g.Assert(s, p, g.AssertList([s, p, o]));
