@@ -266,7 +266,7 @@ public class RdfCollectionListTest
 
         Collection.CopyTo(array, 1);
 
-        array.Should().ContainInOrder([null, v, null]);
+        array.Should().Equal(null, v, null, null, null);
     }
 
     [Fact]
